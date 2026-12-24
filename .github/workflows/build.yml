@@ -1,4 +1,3 @@
-
 name: Build APK
 on: [push, workflow_dispatch]
 jobs:
@@ -17,10 +16,11 @@ jobs:
       - name: Build
         run: |
           P=$(find app -name pubspec.yaml -printf '%h\n' | head -n1)
-          if [ -z "$P" ]; then echo "Flutter project not found"; find app | head -50; exit 1; fi
+          if [ -z "$P" ]; then echo "Flutter project not found"; exit 1; fi
           cd "$P"
           [ -d android ] || flutter create --platforms=android .
           flutter pub get
+          find "${PUB_CACHE:-$HOME/.pub-cache}" -path '*/android/build.gradle*' -exec sed -i -E 's/compileSdk(Version)?([ =]+)[0-9]+/compileSdk\236/' {} +
           flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
