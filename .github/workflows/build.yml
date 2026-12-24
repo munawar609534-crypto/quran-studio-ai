@@ -1,1 +1,28 @@
 
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -q '*.zip' -d app
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build
+        run: |
+          P=$(find app -name pubspec.yaml -printf '%h\n' | head -n1)
+          if [ -z "$P" ]; then echo "Flutter project not found"; find app | head -50; exit 1; fi
+          cd "$P"
+          [ -d android ] || flutter create --platforms=android .
+          flutter pub get
+          flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/**/build/app/outputs/flutter-apk/*.apk
